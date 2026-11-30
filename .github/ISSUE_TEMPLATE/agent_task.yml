@@ -1,0 +1,20 @@
+name: Agent task (Cursor)
+description: One focused change for the GitHub → Cursor issue automation
+title: "[agent] "
+body:
+  - type: markdown
+    value: One behavior per issue. Name files or screens.
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Desired behavior
+      description: One sentence after merge.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope / files
+      placeholder: e.g. app/templates/picks.html, tests/test_pick_visibility.py
+    validations:
+      required: true
