@@ -1,0 +1,31 @@
+name: Forward opened, reopened, or commented issue to Cursor
+
+on:
+  issues:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  forward:
+    if: >
+      github.event_name == 'issues' ||
+      (
+        github.event.action == 'created' &&
+        !github.event.issue.pull_request &&
+        github.event.comment.user.type != 'Bot' &&
+        !contains(github.event.comment.body, '<!-- nal-cursor -->')
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: POST qualifying issue events to the Cursor automation
+        env:
+          WEBHOOK_URL: ${{ secrets.CURSOR_ISSUE_WEBHOOK_URL }}
+          WEBHOOK_API_KEY: ${{ secrets.CURSOR_ISSUE_WEBHOOK_API_KEY }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: python3 .github/scripts/cursor_issue_forward.py

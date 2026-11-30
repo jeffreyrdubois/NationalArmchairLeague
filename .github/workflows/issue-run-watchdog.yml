@@ -1,0 +1,33 @@
+name: Issue run watchdog
+
+on:
+  schedule:
+    - cron: "5,35 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: issue-run-watchdog
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Detect stalled issue runs and nudge Cursor once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          WEBHOOK_URL: ${{ secrets.CURSOR_ISSUE_WEBHOOK_URL }}
+          WEBHOOK_API_KEY: ${{ secrets.CURSOR_ISSUE_WEBHOOK_API_KEY }}
+          ISSUE_BRANCH_PREFIX: cursor/issue-
+          ISSUE_RUN_SENTINELS: "<!-- nal-cursor -->"
+          ISSUE_RUN_STALL_MINUTES: "45"
+          ISSUE_RUN_IN_PROGRESS_GRACE_MINUTES: "120"
+          ISSUE_RUN_WATCHDOG_COOLDOWN_HOURS: "24"
+        run: python3 .github/scripts/cursor_issue_watchdog.py
