@@ -18,8 +18,13 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Any
 
-REPO = "jeffreyrdubois/NationalArmchairLeague"
+REPO = os.environ.get("GITHUB_REPOSITORY", "jeffreyrdubois/NationalArmchairLeague")
 OWNER, NAME = REPO.split("/", 1)
+ISSUE_BRANCH_PREFIX = os.environ.get("ISSUE_BRANCH_PREFIX", "cursor/issue-")
+SENTINELS = (
+    "<!-- nal-cursor -->",
+    "<!-- nal-grok -->",
+)
 
 LABEL_IN_PROGRESS = "IssueRunInProgress"
 LABEL_WATCHDOG_FIRED = "IssueRunWatchdogFired"
@@ -30,7 +35,10 @@ CLOSE_OUT_RE = re.compile(
 )
 CLASSIFY_RE = re.compile(r"Class\s+\*\*[A-E]\*\*", re.IGNORECASE)
 STARTED_RE = re.compile(r"Cursor:\s*Looking into this", re.IGNORECASE)
-SENTINEL = "<!-- nal-grok -->"
+
+
+def has_sentinel(body: str) -> bool:
+    return any(marker in body for marker in SENTINELS)
 
 
 def env_int(name: str, default: int) -> int:
@@ -167,7 +175,7 @@ def has_open_pr(issue_number: int) -> bool:
 
 
 def has_issue_branch(issue_number: int) -> bool:
-    prefix = f"auto/issue-{issue_number}-"
+    prefix = f"{ISSUE_BRANCH_PREFIX}{issue_number}-"
     try:
         out = run_gh(
             [
@@ -203,7 +211,7 @@ def triage_timestamps(comments: list[dict[str, Any]]) -> dict[str, datetime | No
     close_out: datetime | None = None
     for comment in comments:
         body = comment.get("body") or ""
-        if SENTINEL not in body:
+        if not has_sentinel(body):
             continue
         created = comment.get("created_at")
         if not created:
@@ -274,7 +282,7 @@ def build_webhook_context(issue_number: int, title: str, url: str) -> str:
         f"url: {url}",
         "",
         "An earlier issue run posted triage but never opened a PR or pushed",
-        f"auto/issue-{issue_number}-*. Do not open a second PR if a branch or PR",
+        f"{ISSUE_BRANCH_PREFIX}{issue_number}-*. Do not open a second PR if a branch or PR",
         "already exists. If context is stale, fetch GitHub first.",
         "",
         "Read ISSUE_RUN.md (watchdog retry). Read this issue with gh.",
@@ -285,9 +293,9 @@ def build_webhook_context(issue_number: int, title: str, url: str) -> str:
 
 def post_webhook(context: str) -> None:
     url = os.environ.get("WEBHOOK_URL", "").strip()
-    secret = os.environ.get("WEBHOOK_SECRET", "").strip()
+    secret = os.environ.get("WEBHOOK_SECRET", os.environ.get("WEBHOOK_API_KEY", "")).strip()
     if not url or not secret:
-        raise SystemExit("Missing CURSOR_WEBHOOK_URL or CURSOR_AUTOMATION_KEY")
+        raise SystemExit("Missing CURSOR_ISSUE_WEBHOOK_URL or CURSOR_ISSUE_WEBHOOK_API_KEY")
 
     payload = json.dumps({"context": context}).encode()
     request = urllib.request.Request(
@@ -317,7 +325,7 @@ def post_watchdog_comment(issue_number: int) -> None:
         "Issue-run watchdog: the earlier automation did not open a PR. "
         "Re-triggering Cursor once (no duplicate branch if one already exists).\n\n"
         "`watchdog_retry: true`\n\n"
-        "<!-- nal-grok -->"
+        "<!-- nal-cursor -->"
     )
     if DRY_RUN:
         print(f"DRY_RUN: would comment on #{issue_number}")
@@ -363,7 +371,7 @@ def process_issue(issue_number: int) -> None:
         return
 
     if has_issue_branch(issue_number):
-        print(f"#{issue_number}: skip (remote auto/issue-{issue_number}-* branch)")
+        print(f"#{issue_number}: skip (remote {ISSUE_BRANCH_PREFIX}{issue_number}-* branch)")
         return
 
     wait = stall_reason(issue_number, labels, ref)

@@ -5,7 +5,7 @@ name: Issue run watchdog
 
 on:
   schedule:
-  # Every 30 minutes; stall thresholds are enforced in the script (default 45m).
+    # Every 30 minutes; stall thresholds are enforced in the script (default 45m).
     - cron: "5,35 * * * *"
   workflow_dispatch:
 
@@ -26,8 +26,10 @@ jobs:
       - name: Detect stalled issue runs and nudge Cursor once
         env:
           GH_TOKEN: ${{ github.token }}
-          WEBHOOK_URL: ${{ secrets.CURSOR_WEBHOOK_URL }}
-          WEBHOOK_SECRET: ${{ secrets.CURSOR_AUTOMATION_KEY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          WEBHOOK_URL: ${{ secrets.CURSOR_ISSUE_WEBHOOK_URL }}
+          WEBHOOK_API_KEY: ${{ secrets.CURSOR_ISSUE_WEBHOOK_API_KEY }}
+          ISSUE_BRANCH_PREFIX: cursor/issue-
           ISSUE_RUN_STALL_MINUTES: "45"
           ISSUE_RUN_IN_PROGRESS_GRACE_MINUTES: "120"
           ISSUE_RUN_WATCHDOG_COOLDOWN_HOURS: "24"

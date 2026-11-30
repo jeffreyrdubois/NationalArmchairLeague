@@ -6,7 +6,7 @@ Handle ONE issue per run. The webhook is the only owner. A new comment is additi
 
 **Merge rule (non-negotiable).** GitHub does not auto-merge eligible issue PRs. When the issue is **not** `NeedsJeffrey` and the change is auto-merge eligible (class A, class B, or clean app-only work), **you** squash-merge in the **same run** after CI is green. Ending with an open, unmerged PR is a failed run — Jeffrey should not have to merge manually. Optional walkthrough or screenshots never justify stopping before merge.
 
-Every comment this run posts must end with the exact marker `<!-- nal-grok -->` on its own line. Without it, the comment wakes another run.
+Every comment this run posts must end with the exact marker `<!-- nal-cursor -->` on its own line. Without it, the comment wakes another run.
 
 **Started.** As soon as the event is in scope, and before any other work:
 
@@ -14,7 +14,7 @@ Every comment this run posts must end with the exact marker `<!-- nal-grok -->` 
 
     Cursor: Looking into this
 
-    <!-- nal-grok -->
+    <!-- nal-cursor -->
 
 2. Immediately add the in-progress label (label API only — do **not** put this in a comment):
 
@@ -29,10 +29,10 @@ Do not skip started on a proceed. Do not post started on an ignored event.
 - Do not post **Started** again if the issue already has `Cursor: Looking into this` with the sentinel.
 - Do not add `IssueRunInProgress` again if it is already on the issue.
 - If a class/plan comment already exists, do not re-classify; fetch `origin` and continue.
-- If `auto/issue-<n>-*` or an open PR already exists, treat this as a **follow-up run** only — never open a second PR.
+- If `cursor/issue-<n>-*` or an open PR already exists, treat this as a **follow-up run** only — never open a second PR.
 
 **Follow-up runs (existing branch or open PR).**  
-If an `auto/issue-<n>-*` branch or open pull request already exists for this number:
+If an `cursor/issue-<n>-*` branch or open pull request already exists for this number:
 
 - Do not re-read area docs or this file beyond what you already have.
 - Do not re-classify or rebuild a closed file list.
@@ -96,11 +96,11 @@ The close-out comment (or PR body) must include confirmation that the local gate
     Local gate green: import + templates + relevant tests
 
 **Work (class A or B).**  
-Branch `auto/issue-<n>-<slug>` from main **before** posting the class/plan comment on the issue. Until that branch exists locally, do not post a plan comment (put the plan in the PR body instead if you need notes before push).  
+Branch `cursor/issue-<n>-<slug>` from main **before** posting the class/plan comment on the issue. Until that branch exists locally, do not post a plan comment (put the plan in the PR body instead if you need notes before push).  
 
 After the branch exists, comment a short plan: the one behavior, the closed file list, how you will test, whether you expect to merge.  
 
-Before `git push`, run `git fetch origin` and confirm there is still no other `auto/issue-<n>-*` on the remote — if one exists, check it out and continue there; do not open a second PR.  
+Before `git push`, run `git fetch origin` and confirm there is still no other `cursor/issue-<n>-*` on the remote — if one exists, check it out and continue there; do not open a second PR.  
 
 Edit only the named files. Prefer surgical edits.  
 If the body asks for two behaviors, ship the first complete one and comment that the rest needs its own issue.  

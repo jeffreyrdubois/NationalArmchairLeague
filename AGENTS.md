@@ -10,7 +10,7 @@ National Armchair League (NAL) is a weekly NFL confidence-pick game for a family
 
 The owner is Jeffrey (GitHub `jeffreyrdubois`). Players and admins can file change requests through **Submit an Issue** (`/feedback`), so many issues arrive already linked to a screen and build.
 
-When an issue run cannot finish the work itself, it opens the pull request first, then applies the existing `NeedsJeffrey` label. That label is how Jeffrey finds issues waiting on him. Do not apply it when the issue was merged, and do not apply it before the pull request exists (except when a host/secret step is the whole stop — still open a PR when code or docs changed).
+When an issue run cannot finish the work itself, it opens the pull request first, then applies the existing `NeedsJeffrey` label. That label is how Jeffrey finds issues waiting on him. Do not apply it when the issue was merged, and do not apply it before the pull request exists.
 
 ## 2. Where things live
 
@@ -22,11 +22,13 @@ When an issue run cannot finish the work itself, it opens the pull request first
 | `unraid/` | Unraid container template |
 | `Dockerfile` / `docker-compose.yml` / `update.sh` | Image and compose deploy |
 | `MANUAL.md` | Player and admin how-to (authoritative for product behavior) |
-| `.github/workflows/` | `ci.yml`, `docker-publish.yml`, `grok-new-issue.yml`, `issue-run-watchdog.yml` |
+| `.github/workflows/` | `ci.yml`, `docker-publish.yml`, `cursor-issue-webhook.yml`, `issue-run-watchdog.yml` |
+| `automations/github-issues/` | Cursor automation prompt and setup |
+| `ISSUE_RUN.md` | Issue-run contract (read first on webhook runs) |
 
 ## 3. Database
 
-One SQLite database under `/app/data` (local default `./data/nal.db`). Schema starts from `Base.metadata.create_all`, then incremental changes in `app/database.py` `_migrate`. Additive column migrations that run safely on existing volumes are normal app work and do **not** by themselves force `NeedsJeffrey`. Destructive rewrites or mid-season behavior that needs Jeffrey’s timing are class C (see `ISSUE_RUN.md`).
+One SQLite database under `/app/data` (local default `./data/nal.db`). Schema starts from `Base.metadata.create_all`, then incremental changes in `app/database.py` `_migrate`. Additive column migrations that run safely on existing volumes are normal app work and do **not** by themselves force `NeedsJeffrey`.
 
 ## 4. CI and shipping
 
@@ -36,12 +38,17 @@ Merging to `main` publishes `ghcr.io/jeffreyrdubois/nationalarmchairleague:lates
 
 ## 5. Issue handling automations
 
-Opened issues, reopened issues, and new issue comments are forwarded by `.github/workflows/grok-new-issue.yml` to the Cursor automation webhook (`CURSOR_WEBHOOK_URL` + `CURSOR_AUTOMATION_KEY` repository secrets). Pull-request comments, bot comments, and comments containing `<!-- nal-grok -->` are not forwarded. Comments under 40 characters, status-only comments, and comments on `NeedsJeffrey` issues are forwarded only when the comment contains a resume phrase (`resume`, `continue`, `migration ran`, `ran the migration`, `fix the ci`, `fix ci`, `ci failed`, `conflicts`, `conflict`, `please fix`, `update applied`).
+Opened issues, reopened issues, and new issue comments are forwarded by [`.github/workflows/cursor-issue-webhook.yml`](.github/workflows/cursor-issue-webhook.yml) (see [`.github/scripts/cursor_issue_forward.py`](.github/scripts/cursor_issue_forward.py)). Repository secrets:
 
-`.github/workflows/issue-run-watchdog.yml` runs on a schedule and nudges Cursor **once** when an issue has triage but no PR, no `auto/issue-<n>-*` branch on the remote, and no close-out footer — with longer waits when `IssueRunInProgress` is set so a slow run is not duplicated. The watchdog creates its labels (`IssueRunInProgress`, `IssueRunWatchdogFired`) if missing. Issue runs manage those labels per `ISSUE_RUN.md`.
+- `CURSOR_ISSUE_WEBHOOK_URL`
+- `CURSOR_ISSUE_WEBHOOK_API_KEY` (token only, starting with `crsr_` — not the `Authorization: Bearer` prefix)
 
-**Issue runs read ISSUE_RUN.md.** That file is the complete short contract for an issue run. Read it once at the start. Do not re-read this file or the whole MANUAL on an issue run unless ISSUE_RUN.md points you there.
+Pull-request comments, bot comments, and comments containing `<!-- nal-cursor -->` or `<!-- nal-grok -->` are not forwarded. Status-only and very short comments are skipped unless they contain a resume phrase. Comments on `NeedsJeffrey` issues need a resume phrase (`resume`, `fix ci`, …).
+
+[`.github/workflows/issue-run-watchdog.yml`](.github/workflows/issue-run-watchdog.yml) nudges Cursor **once** when triage ran but no PR/branch/close-out appeared. Issue runs manage `IssueRunInProgress` per `ISSUE_RUN.md`.
+
+**Issue runs read ISSUE_RUN.md.** Read it once at the start. Do not re-read this file or the whole MANUAL on an issue run unless ISSUE_RUN.md points you there.
 
 ## 6. Pull request discipline
 
-An issue that receives work must end with either (1) a PR opened for Jeffrey when `NeedsJeffrey` applies, or (2) an eligible PR squash-merged in the same run after green CI. Class A/B ready PRs must not be left draft. One issue, one `auto/issue-<n>-*` branch, one PR.
+An issue that receives work must end with either (1) a PR opened when `NeedsJeffrey` applies, or (2) an eligible PR squash-merged in the same run after green CI. One issue, one `cursor/issue-<n>-*` branch, one PR.
