@@ -20,7 +20,7 @@ Every comment this run posts must end with the exact marker `<!-- nal-cursor -->
 
     gh api -X POST repos/jeffreyrdubois/NationalArmchairLeague/issues/<n>/labels -f "labels[]=IssueRunInProgress"
 
-If `gh` fails with `Resource not accessible by integration`, use the automation’s **GitHub issue comment / label tools** (user OAuth), not the Cloud Agent `gh` CLI (Cursor app token).
+If `gh` fails with `Resource not accessible by integration`, the environment’s `gh` is the **cursor** app, not **jeffreyrdubois**. You cannot complete Started; report that in close-out (Jeffrey fixes Cloud Agent environment auth — JDuBoisNet `docs/cursor-issue-automation-app-repos.md` § GitHub CLI auth).
 
 The label tells the scheduled issue-run watchdog that a run is still active so it does not start a second automation while you are working. Remove it on every exit path below.
 

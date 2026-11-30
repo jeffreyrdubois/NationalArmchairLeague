@@ -4,8 +4,9 @@
 
 1. Create a Cursor automation **NationalArmchairLeague GitHub issues** with repo `github.com/jeffreyrdubois/NationalArmchairLeague` (use the **NationalArmchairLeague** Cloud Agent environment).
 2. **Trigger:** Webhook only. Paste [`prompt.md`](./prompt.md).
-3. **Tools:** Match **JDuBoisNet GitHub issues** — enable **GitHub issue comments** (and labels if offered), not only pull request creation. Issue runs must post on the issue before any PR; the VM `gh` CLI often uses the Cursor app and **cannot** comment (`Resource not accessible by integration`).
-4. Save, then copy the webhook URL and API key into GitHub secrets (below).
+3. **Tools:** Pull request creation only (no separate “comment on issue” tool — same as JDN).
+4. **Cloud Agent environment:** `gh auth status` in issue runs must show **jeffreyrdubois**, not `cursor`. Configure the **NationalArmchairLeague** environment like JDN (user GitHub or `GH_TOKEN` PAT). See JDuBoisNet `docs/cursor-issue-automation-app-repos.md` § GitHub CLI auth.
+5. Save, then copy the webhook URL and API key into GitHub secrets (below).
 
 ## GitHub repository secrets
 
@@ -18,4 +19,4 @@ Workflow: `.github/workflows/cursor-issue-webhook.yml` → Cursor → issue comm
 
 Disable any legacy Grok issue webhook so events are not duplicated.
 
-**Troubleshooting:** Webhook `200` but no `Cursor: Looking into this` → [JDN app-repo doc](https://github.com/jeffreyrdubois/JDuBoisNet/blob/main/docs/cursor-issue-automation-app-repos.md) § GitHub issue write access.
+**Troubleshooting:** Webhook `200` but no Started comment → environment `gh` auth (not automation tools).

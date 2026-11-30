@@ -1,6 +1,8 @@
 # National Armchair League: instructions for the next maintainer (AI)
 
-You are taking over maintenance of `jeffreyrdubois/NationalArmchairLeague`. For a newly opened, reopened, or commented issue, read **ISSUE_RUN.md only**, then the specific files it names. Do not follow every pointer in this file on that run. For any other change, read this whole file before you edit.
+You are taking over maintenance of `jeffreyrdubois/NationalArmchairLeague`.
+
+On issue runs, `gh auth status` should be **jeffreyrdubois** (not the `cursor` GitHub App) so `ISSUE_RUN.md` can post Started comments. If it shows `cursor`, issue comments will fail until the Cloud Agent environment is configured like JDN. For a newly opened, reopened, or commented issue, read **ISSUE_RUN.md only**, then the specific files it names. Do not follow every pointer in this file on that run. For any other change, read this whole file before you edit.
 
 ---
 
