@@ -1,7 +1,11 @@
 name: Issue run watchdog
 
+# Re-trigger Cursor when triage ran but no PR/branch appeared — without
+# colliding with a long in-flight run (see .github/scripts/issue_run_watchdog.py).
+
 on:
   schedule:
+    # Every 30 minutes; stall thresholds are enforced in the script (default 45m).
     - cron: "5,35 * * * *"
   workflow_dispatch:
 
@@ -26,8 +30,7 @@ jobs:
           WEBHOOK_URL: ${{ secrets.CURSOR_ISSUE_WEBHOOK_URL }}
           WEBHOOK_API_KEY: ${{ secrets.CURSOR_ISSUE_WEBHOOK_API_KEY }}
           ISSUE_BRANCH_PREFIX: cursor/issue-
-          ISSUE_RUN_SENTINELS: "<!-- nal-cursor -->"
           ISSUE_RUN_STALL_MINUTES: "45"
           ISSUE_RUN_IN_PROGRESS_GRACE_MINUTES: "120"
           ISSUE_RUN_WATCHDOG_COOLDOWN_HOURS: "24"
-        run: python3 .github/scripts/cursor_issue_watchdog.py
+        run: python3 .github/scripts/issue_run_watchdog.py
