@@ -26,6 +26,7 @@ from app.models import Game, Pick, Role, Season, User, Week
 from app.routers import simulator
 from app.services.simulator import (
     default_assumptions,
+    optimize_assumptions_vs_opponent,
     podium_ranks,
     simulate_week,
 )
@@ -203,6 +204,68 @@ def test_simulate_week_awards_defaults_and_respects_finals():
     assert podium[ids["alice"]] == 2
     assert podium[ids["zach"]] == 3
     db.close()
+
+
+def test_optimize_maximizes_margin_vs_opponent():
+    ids = build_league()
+    db = SessionLocal()
+    games = db.query(Game).filter(Game.week_id == ids["week"]).all()
+    pick_matrix = {}
+    for p in db.query(Pick).filter(Pick.week_id == ids["week"]).all():
+        pick_matrix.setdefault(p.user_id, {})[p.game_id] = p
+
+    alice_picks = pick_matrix[ids["alice"]]
+    mira_picks = pick_matrix[ids["mira"]]
+    optimized = optimize_assumptions_vs_opponent(games, alice_picks, mira_picks)
+    # Live: opposite sides — Alice wants HOM2 (10) not Mira's AWY2 (16).
+    assert optimized[ids["live"]] is True
+    # Upcoming: same team HOM3 — Alice 16 vs Mira 10, both want a cover.
+    assert optimized[ids["upcoming"]] is True
+
+    users = db.query(User).order_by(User.id).all()
+    rows = simulate_week(games, users, pick_matrix, optimized)
+    by_id = {r["user"].id: r for r in rows}
+    assert by_id[ids["alice"]]["total"] - by_id[ids["mira"]]["total"] == 21
+
+    # Same-team loss: rival has more confidence on the shared pick.
+    trap = Game(
+        week_id=ids["week"],
+        home_team="TRH",
+        away_team="TRA",
+        kickoff_time=datetime.utcnow() + timedelta(hours=8),
+        spread=-1.0,
+    )
+    db.add(trap)
+    db.flush()
+    db.add(Pick(
+        user_id=ids["alice"], game_id=trap.id, week_id=ids["week"],
+        season_id=db.query(Season).filter(Season.is_active == True).first().id,
+        picked_team="TRH", confidence_points=4,
+    ))
+    db.add(Pick(
+        user_id=ids["mira"], game_id=trap.id, week_id=ids["week"],
+        season_id=db.query(Season).filter(Season.is_active == True).first().id,
+        picked_team="TRH", confidence_points=9,
+    ))
+    db.commit()
+    games = db.query(Game).filter(Game.week_id == ids["week"]).all()
+    pick_matrix = {}
+    for p in db.query(Pick).filter(Pick.week_id == ids["week"]).all():
+        pick_matrix.setdefault(p.user_id, {})[p.game_id] = p
+    opt2 = optimize_assumptions_vs_opponent(
+        games, pick_matrix[ids["alice"]], pick_matrix[ids["mira"]],
+    )
+    assert opt2[trap.id] is False, "deny cover when rival has more on same team"
+    db.close()
+
+
+def test_page_has_rival_optimizer_controls():
+    ids = build_league()
+    html = client_for(ids["alice"]).get(f"/simulator?week_id={ids['week']}").text
+    assert 'id="sim-opponent"' in html
+    assert 'id="sim-optimize"' in html
+    assert "Best case vs rival" in html
+    assert f'<option value="{ids["mira"]}">' in html
 
 
 def test_page_puts_viewer_first_and_defaults_to_their_wins():

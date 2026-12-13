@@ -96,19 +96,38 @@
 
 <p class="text-sm text-gray-500 mb-6">
   Flip the remaining games to see how the week would finish.
-  It starts with every unfinished game set so <strong>you</strong> win —
-  then switch any of them to a loss when a rival has more points on your side.
+  It starts with every unfinished game set so <strong>you</strong> win.
+  Pick a rival and use <strong>Best case vs rival</strong> to set each
+  remaining game for the biggest head-to-head swing (including letting a
+  shared pick miss when they have more on that team).
 </p>
 
 {% if remaining %}
 <div class="bg-white rounded-xl shadow p-5 mb-6" id="sim-controls">
   <div class="flex items-center justify-between mb-3 gap-3 flex-wrap">
     <h2 class="font-semibold text-lg">Remaining games</h2>
-    <button type="button" id="sim-reset"
-            class="text-xs px-3 py-1.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50">
-      Reset to my wins
-    </button>
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="text-xs text-gray-600 flex items-center gap-1.5">
+        <span class="whitespace-nowrap">Head-to-head vs</span>
+        <select id="sim-opponent"
+                class="text-xs border border-gray-300 rounded px-2 py-1.5 bg-white text-gray-800 max-w-[10rem] sm:max-w-none">
+          <option value="">— pick a rival —</option>
+          {% for u in users if u.id != user.id %}
+          <option value="{{ u.id }}">{{ player_labels.get(u.id, u.first_name) }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="button" id="sim-optimize" disabled
+              class="text-xs px-3 py-1.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">
+        Best case vs rival
+      </button>
+      <button type="button" id="sim-reset"
+              class="text-xs px-3 py-1.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50">
+        Reset to my wins
+      </button>
+    </div>
   </div>
+  <p id="sim-h2h" class="text-xs text-gray-500 mb-3 hidden" aria-live="polite"></p>
   <ul class="space-y-3">
     {% for game in remaining %}
     {% set hc = assumptions.get(game.id) %}
