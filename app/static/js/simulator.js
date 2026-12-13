@@ -18,6 +18,7 @@
   if (!data || !data.games) return;
 
   var assumptions = Object.assign({}, data.assumptions);
+  var viewerId = data.viewer_id;
 
   function coveringTeam(game, homeCovered) {
     return homeCovered ? game.home : game.away;
@@ -35,6 +36,34 @@
     if (!pick) return 0;
     var winner = coveringTeam(game, homeCoveredFor(game));
     return pick.team === winner ? pick.points : 0;
+  }
+
+  function pointsForAssumed(uid, game, homeCovered) {
+    var byUser = data.picks[String(uid)] || {};
+    var pick = byUser[String(game.id)];
+    if (!pick) return 0;
+    var winner = coveringTeam(game, homeCovered);
+    return pick.team === winner ? pick.points : 0;
+  }
+
+  function optimizeVsOpponent(opponentId) {
+    data.games.forEach(function (g) {
+      if (g.is_final) return;
+      var homeWin =
+        pointsForAssumed(viewerId, g, true) -
+        pointsForAssumed(opponentId, g, true);
+      var awayWin =
+        pointsForAssumed(viewerId, g, false) -
+        pointsForAssumed(opponentId, g, false);
+      assumptions[String(g.id)] = homeWin >= awayWin;
+    });
+  }
+
+  function opponentLabel(opponentId) {
+    var u = data.users.find(function (x) {
+      return x.id === opponentId;
+    });
+    return u ? u.label : "rival";
   }
 
   function computeStandings() {
@@ -96,8 +125,43 @@
     return "";
   }
 
+  function updateH2H(rows) {
+    var h2h = document.getElementById("sim-h2h");
+    var sel = document.getElementById("sim-opponent");
+    if (!h2h || !sel || !sel.value) {
+      if (h2h) {
+        h2h.classList.add("hidden");
+        h2h.textContent = "";
+      }
+      return;
+    }
+    var oppId = Number(sel.value);
+    var viewerRow = rows.find(function (r) {
+      return r.user.id === viewerId;
+    });
+    var oppRow = rows.find(function (r) {
+      return r.user.id === oppId;
+    });
+    if (!viewerRow || !oppRow) return;
+    var diff = viewerRow.total - oppRow.total;
+    var sign = diff > 0 ? "+" : "";
+    h2h.textContent =
+      "Versus " +
+      opponentLabel(oppId) +
+      " under this slate: " +
+      sign +
+      Math.trunc(diff) +
+      " pts (you " +
+      Math.trunc(viewerRow.total) +
+      ", them " +
+      Math.trunc(oppRow.total) +
+      ").";
+    h2h.classList.remove("hidden");
+  }
+
   function paint() {
     var rows = computeStandings();
+    updateH2H(rows);
     var podium = podiumRanks(rows);
     var byId = {};
     rows.forEach(function (r) {
@@ -206,6 +270,20 @@
   if (reset) {
     reset.addEventListener("click", function () {
       assumptions = Object.assign({}, data.defaults);
+      paint();
+    });
+  }
+
+  var oppSel = document.getElementById("sim-opponent");
+  var optimizeBtn = document.getElementById("sim-optimize");
+  if (oppSel && optimizeBtn) {
+    oppSel.addEventListener("change", function () {
+      optimizeBtn.disabled = !oppSel.value;
+      paint();
+    });
+    optimizeBtn.addEventListener("click", function () {
+      if (!oppSel.value) return;
+      optimizeVsOpponent(Number(oppSel.value));
       paint();
     });
   }

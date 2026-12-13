@@ -29,6 +29,44 @@ def default_home_covered(game: Game, viewer_pick: Pick | None) -> bool:
     return True
 
 
+def margin_vs_opponent(
+    game: Game,
+    viewer_pick: Pick | None,
+    opponent_pick: Pick | None,
+    home_covered: bool,
+) -> float:
+    """Simulated point swing for the viewer vs one rival on a single game."""
+    viewer = points_for_pick(viewer_pick, game, home_covered)
+    opponent = points_for_pick(opponent_pick, game, home_covered)
+    return viewer - opponent
+
+
+def optimize_assumptions_vs_opponent(
+    games: list[Game],
+    viewer_picks: dict[int, Pick],
+    opponent_picks: dict[int, Pick],
+) -> dict[int, bool]:
+    """Per remaining game, pick the cover that maximizes viewer minus opponent.
+
+  When both players picked the same team and the rival has more confidence on
+  it, the best outcome is often for that team *not* to cover so neither earns.
+    """
+    assumed: dict[int, bool] = {}
+    for game in games:
+        if game.is_final:
+            continue
+        vp = viewer_picks.get(game.id)
+        op = opponent_picks.get(game.id)
+        best_hc = True
+        best_margin = margin_vs_opponent(game, vp, op, True)
+        alt_margin = margin_vs_opponent(game, vp, op, False)
+        if alt_margin > best_margin:
+            best_margin = alt_margin
+            best_hc = False
+        assumed[game.id] = best_hc
+    return assumed
+
+
 def default_assumptions(
     games: list[Game],
     viewer_picks: dict[int, Pick],
