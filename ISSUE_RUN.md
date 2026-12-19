@@ -112,7 +112,11 @@ Open a PR titled `<summary> (#n)` with `Fixes #n` **after** the branch is comple
 **Pre-merge testing (auto-merge eligible).** The local gate and tests for the changed files satisfy pre-merge testing. Browser screenshots and walkthrough artifacts are optional and **after** merge and close-out, or in parallel while CI runs — never between “CI green” and `gh pr merge`. Optional post-deploy visual checks do not block merge.
 
 **Auto-merge (class A, class B, or clean app-only).**  
-Same run, in order: push → open **ready** PR (`draft: false`) → wait for CI (`gh pr checks`, check runs, `get_ci_status`, or `subscribe_github_ci`) → `gh pr merge --squash --delete-branch` → issue close-out with `merged: yes` → optional post-merge walkthrough. Do not stop the run with an open PR for Jeffrey to merge. An open unmerged PR at end of run on an eligible issue is a **failed run**, not success.
+Same conversation, in order: push → open **ready** PR (`draft: false`) → **`subscribe_github_ci`** on the issue branch → **end the turn** (no `Await` loops, repeated `gh pr checks`, or `sleep` chains after subscribing). The CI subscription wakes this run when checks are terminal. On wake (green): `gh pr merge --squash --delete-branch` → close-out with `merged: yes`. On wake (failed): fix locally, one push, subscribe again, end the turn. Optional post-merge walkthrough only after close-out.
+
+Bounded polling is allowed **only** when `subscribe_github_ci` is unavailable; then poll until terminal, merge when green, and close out.
+
+Do not stop the run with an open PR for Jeffrey to merge. An open unmerged PR at end of run on an eligible issue is a **failed run**, not success.
 
 Squash-merge when CI is green and **all** of the following hold:
 
